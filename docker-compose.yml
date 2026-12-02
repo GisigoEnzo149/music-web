@@ -1,0 +1,28 @@
+# Local PostgreSQL for development.
+#   docker compose up -d
+# Then set in .env:
+#   DATABASE_URL=postgresql://asapsky:local_dev_only@localhost:5432/asapsky
+#
+# The credentials below are for a database bound to 127.0.0.1 on your own
+# machine. Use a strong password and a private network for anything real.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: asapsky-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-asapsky}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-asapsky}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - asapsky_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-asapsky} -d $${POSTGRES_DB:-asapsky}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  asapsky_pgdata:
