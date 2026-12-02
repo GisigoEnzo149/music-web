@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg-primary: #070708;
+  --bg-secondary: #0C0C10;
+  --bg-surface: #14141A;
+  --bg-elevated: #1C1B24;
+  --bg-glass: rgba(12, 12, 16, 0.76);
+  --accent-purple: #8B5CF6;
+  --accent-purple-light: #A78BFA;
+  --accent-purple-deep: #5B21B6;
+  --accent-glow: rgba(139, 92, 246, 0.28);
+  --text-primary: #FFFFFF;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --waveform-unplayed: rgba(255, 255, 255, 0.22);
+  --waveform-played: #A78BFA;
+  --shadow-ambient: 0 24px 80px rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-primary: #F5F4F8;
+  --bg-secondary: #EAE8F0;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EFEcf6;
+  --bg-glass: rgba(245, 244, 248, 0.84);
+  --accent-purple: #6D28D9;
+  --accent-purple-light: #7C3AED;
+  --accent-purple-deep: #4C1D95;
+  --accent-glow: rgba(109, 40, 217, 0.16);
+  --text-primary: #09090D;
+  --text-secondary: #3F3F46;
+  --text-muted: #71717A;
+  --border-subtle: rgba(9, 9, 13, 0.09);
+  --border-strong: rgba(9, 9, 13, 0.18);
+  --waveform-unplayed: rgba(9, 9, 13, 0.18);
+  --waveform-played: #6D28D9;
+  --shadow-ambient: 0 20px 60px rgba(18, 14, 36, 0.09);
+  color-scheme: light;
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.font-display {
+  font-family: 'Syne', 'Space Grotesk', sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.bg-app {
+  background-color: var(--bg-primary);
+}
+
+.bg-secondary-app {
+  background-color: var(--bg-secondary);
+}
+
+.bg-surface-app {
+  background-color: var(--bg-surface);
+}
+
+.bg-elevated-app {
+  background-color: var(--bg-elevated);
+}
+
+.glass-panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+}
+
+.border-subtle-app {
+  border-color: var(--border-subtle);
+}
+
+.border-strong-app {
+  border-color: var(--border-strong);
+}
+
+.text-primary-app {
+  color: var(--text-primary);
+}
+
+.text-secondary-app {
+  color: var(--text-secondary);
+}
+
+.text-muted-app {
+  color: var(--text-muted);
+}
+
+.accent-gradient-text {
+  background: linear-gradient(135deg, var(--text-primary) 20%, var(--accent-purple-light) 65%, var(--accent-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.studio-grid-bg {
+  background-image:
+    radial-gradient(circle at 50% 0%, var(--accent-glow) 0%, transparent 55%),
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 100% 100%, 64px 64px, 64px 64px;
+}
+
+/* Focus visibility for keyboard accessibility */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-purple-light);
+  outline-offset: 2px;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-purple);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
