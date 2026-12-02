@@ -7,9 +7,28 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies and build output
 node_modules
 dist
 dist-ssr
+dist-server
+coverage
+
+# Local database and uploaded files (created at runtime)
+data/
+uploads/*
+!uploads/.gitkeep
+!uploads/public/
+!uploads/private/
+uploads/public/*
+!uploads/public/.gitkeep
+uploads/private/*
+!uploads/private/.gitkeep
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files
@@ -22,6 +41,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.vite-source-tags.js
 
 .vercel
