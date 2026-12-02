@@ -29,6 +29,10 @@ export const UPLOADS_DIR = process.env.UPLOADS_DIR
 export const PUBLIC_UPLOADS_DIR = path.join(UPLOADS_DIR, 'public')
 export const PRIVATE_UPLOADS_DIR = path.join(UPLOADS_DIR, 'private')
 
+/** The React app: source in client/, built output in client/dist/. */
+export const CLIENT_DIR = path.join(PROJECT_ROOT, 'client')
+export const CLIENT_DIST_DIR = path.join(CLIENT_DIR, 'dist')
+
 /** Where the embedded PostgreSQL engine keeps its data when DATABASE_URL is not set. */
 export const DATA_DIR = process.env.PGLITE_DATA_DIR
   ? path.resolve(process.env.PGLITE_DATA_DIR)

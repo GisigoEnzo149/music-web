@@ -21,6 +21,7 @@ export function createLimiter({ windowMs, limit, message }: LimiterOptions) {
     // deployment choice rather than a misconfiguration to warn about here.
     validate: { xForwardedForHeader: false },
     skip: () => config.env === 'test',
-    message: { error: { code: 'too_many_requests', message } },
+    // The public pages read errors as a plain string with an optional code.
+    message: { error: message, code: 'too_many_requests' },
   })
 }

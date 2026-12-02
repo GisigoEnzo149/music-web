@@ -25,7 +25,7 @@ const MAX_MEMORY = 128 * 1024 * 1024
 
 const SCRYPT_OPTIONS = { N: COST, r: BLOCK_SIZE, p: PARALLELIZATION, maxmem: MAX_MEMORY }
 
-export { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, checkPasswordStrength } from '../../shared/password-strength.js'
+export { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, checkPasswordStrength } from './password-strength.js'
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16)

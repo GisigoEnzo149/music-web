@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import fs from 'node:fs'
 import path from 'node:path'
-import { Pool, type PoolClient } from 'pg'
+import { Pool, types as pgTypes, type PoolClient } from 'pg'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { DATA_DIR } from './paths.js'
 import { logger } from './logger.js'
@@ -31,6 +31,42 @@ export interface CreateDatabaseOptions {
   /** Embedded engine data directory, or 'memory://' for a throwaway database. */
   dataDir?: string | 'memory://'
 }
+
+// ---------------------------------------------------------------------------
+// Value conversion
+// ---------------------------------------------------------------------------
+
+/**
+ * By default the drivers hand back timestamps as Date objects and bigint and
+ * numeric columns as strings. The API returns plain JSON, so they are
+ * converted once here: timestamps become ISO strings, dates stay as
+ * 'YYYY-MM-DD', and money, counters and ids become numbers.
+ */
+function toIsoString(value: string): string {
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString()
+}
+
+function toNumber(value: string): number | string {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : value
+}
+
+const VALUE_PARSERS: Record<number, (value: string) => unknown> = {
+  [pgTypes.builtins.INT8]: toNumber,
+  [pgTypes.builtins.NUMERIC]: toNumber,
+  [pgTypes.builtins.TIMESTAMPTZ]: toIsoString,
+  [pgTypes.builtins.TIMESTAMP]: (value) => toIsoString(`${value}Z`),
+  [pgTypes.builtins.DATE]: (value) => value,
+}
+
+for (const [oid, parser] of Object.entries(VALUE_PARSERS)) {
+  pgTypes.setTypeParser(Number(oid), parser as (value: string) => unknown)
+}
+
+const PGLITE_PARSERS = Object.fromEntries(
+  Object.entries(VALUE_PARSERS).map(([oid, parser]) => [Number(oid), parser]),
+) as Record<number, (value: string) => unknown>
 
 // ---------------------------------------------------------------------------
 // PostgreSQL server (the `pg` driver)
@@ -161,7 +197,10 @@ async function createPGliteDatabase(dataDir: string | 'memory://'): Promise<Data
 
   let pg: PGlite
   try {
-    pg = new PGlite(inMemory ? undefined : dataDir)
+    // Passing an explicit undefined as the first argument makes this version
+    // of the engine ignore the options object, so the in-memory case gets the
+    // options on their own.
+    pg = inMemory ? new PGlite({ parsers: PGLITE_PARSERS }) : new PGlite(dataDir, { parsers: PGLITE_PARSERS })
     await pg.waitReady
   } catch (error) {
     releaseLock()
@@ -222,6 +261,11 @@ let shared: Database | null = null
 export async function getDb(): Promise<Database> {
   if (!shared) shared = await createDatabase()
   return shared
+}
+
+/** Points the process at an existing database. Used by the tests. */
+export function useDatabase(db: Database): void {
+  shared = db
 }
 
 export async function closeDb(): Promise<void> {

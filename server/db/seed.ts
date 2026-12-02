@@ -1,77 +1,76 @@
 import { closeDb, getDb } from '../lib/db.js'
 import { logger } from '../lib/logger.js'
 import { checkPasswordStrength, hashPassword } from '../lib/password.js'
-import { PRIVATE_UPLOADS_DIR, PUBLIC_UPLOADS_DIR } from '../lib/paths.js'
-import { seedDemoCatalog } from './demo-catalog.js'
+import { seedDemoContent } from './demo-catalog.js'
 import { runMigrations } from './migrate.js'
 
 /**
- * Prepares the database: applies migrations, optionally adds demo content and,
- * when ADMIN_EMAIL and ADMIN_PASSWORD are set, creates the admin account.
+ * Prepares a fresh installation: applies the migrations, adds the demo
+ * catalogue when the tables are empty, and — when ADMIN_USERNAME and
+ * ADMIN_PASSWORD are set — creates or updates the administrator account.
  *
- *   npm run db:seed                 migrations + demo content
- *   npm run db:seed -- --no-demo    migrations only
+ *   npm run db:seed                      migrations + demo content
+ *   npm run db:seed -- --no-demo         migrations only
+ *   ADMIN_USERNAME=admin ADMIN_PASSWORD=... npm run db:seed
  *
  * Stop the app first when using the embedded database: only one process can
- * open it at a time.
+ * open it at a time. There is no password built into this script; the first
+ * account is created here from the environment or with `npm run admin:reset`.
  */
 
 const skipDemo = process.argv.includes('--no-demo')
 
-/** Creates the admin named in ADMIN_EMAIL / ADMIN_PASSWORD, if both are set. */
-async function upsertAdmin(
-  email: string,
-  password: string,
-  fullName: string,
-): Promise<'created' | 'updated'> {
+/** Creates the administrator named in ADMIN_USERNAME / ADMIN_PASSWORD, if both are set. */
+async function upsertAdmin(username: string, password: string, displayName: string): Promise<'created' | 'updated'> {
   const problem = checkPasswordStrength(password)
   if (problem) throw new Error(`ADMIN_PASSWORD is too weak. ${problem}`)
 
   const db = await getDb()
-  const existing = await db.query<{ id: string }>('SELECT id FROM users WHERE email = $1', [email])
   const passwordHash = await hashPassword(password)
+  const existing = await db.query<{ id: string }>('SELECT id FROM admin_users WHERE username = $1', [username])
 
   if (existing.rows[0]) {
     await db.query(
-      `UPDATE users
-          SET password_hash = $2, full_name = $3, is_active = true,
-              failed_login_attempts = 0, locked_until = NULL
+      `UPDATE admin_users
+          SET password_hash = $2, display_name = $3, must_change_password = false, last_login_at = NULL
         WHERE id = $1`,
-      [existing.rows[0].id, passwordHash, fullName],
+      [existing.rows[0].id, passwordHash, displayName],
     )
-    await db.query('DELETE FROM sessions WHERE user_id = $1', [existing.rows[0].id])
+    // Any sessions opened with the old password are dropped.
+    await db.query('DELETE FROM admin_sessions WHERE admin_id = $1', [existing.rows[0].id])
     return 'updated'
   }
 
   await db.query(
-    `INSERT INTO users (email, full_name, password_hash, role) VALUES ($1, $2, $3, 'admin')`,
-    [email, fullName, passwordHash],
+    'INSERT INTO admin_users (username, display_name, password_hash, must_change_password) VALUES ($1, $2, $3, false)',
+    [username, displayName, passwordHash],
   )
   return 'created'
 }
 
-const db = await getDb()
 try {
+  const db = await getDb()
   await runMigrations(db)
 
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-  const password = process.env.ADMIN_PASSWORD
-  if (email && password) {
-    const outcome = await upsertAdmin(email, password, process.env.ADMIN_NAME?.trim() || 'Admin')
-    logger.info(`Admin account ${outcome}: ${email}`)
-  } else {
-    logger.info('No ADMIN_EMAIL / ADMIN_PASSWORD set, so no admin was created here.')
-    logger.info('Open /admin in the browser to create the first admin account.')
+  if (!skipDemo) {
+    await seedDemoContent()
   }
 
-  if (skipDemo) {
-    logger.info('Skipped demo content (--no-demo)')
+  const username = process.env.ADMIN_USERNAME?.trim()
+  const password = process.env.ADMIN_PASSWORD
+  if (username && password) {
+    const outcome = await upsertAdmin(username, password, process.env.ADMIN_NAME?.trim() || 'A$AP Sky Admin')
+    logger.info(`Administrator "${username}" ${outcome}`)
   } else {
-    await seedDemoCatalog(db, { publicDir: PUBLIC_UPLOADS_DIR, privateDir: PRIVATE_UPLOADS_DIR })
+    const { rows } = await db.query<{ count: string }>('SELECT count(*)::text AS count FROM admin_users')
+    if (Number(rows[0]?.count ?? 0) === 0) {
+      logger.info('No administrator yet. Create one with: npm run admin:reset')
+    }
   }
-} catch (error) {
-  logger.error('Seed failed', error)
-  process.exitCode = 1
-} finally {
+
   await closeDb()
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error)
+  process.exitCode = 1
+  await closeDb().catch(() => undefined)
 }

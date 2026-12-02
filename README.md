@@ -1,15 +1,24 @@
 # A$AP Sky — beats, sound kits and studio services
 
 A beat marketplace, digital sound-kit store and studio-services site for an
-independent producer. React front end, Express API and PostgreSQL, served from
-one process and able to run completely on your own machine.
+independent producer in Kigali. The original React front end runs against a
+local API server, so the whole site works on one port with no hosted services.
 
-- **Front end:** React 19, TypeScript, Vite, Tailwind CSS, React Router
-- **API:** Express 5, TypeScript, Zod validation
+- **Front end:** React 19, Vite, Tailwind CSS 4, framer-motion, lucide-react —
+  the site's own pages and components, unchanged, in `client/`
+- **API:** Express 5 + TypeScript, one handler per original endpoint, in
+  `server/`
 - **Database:** PostgreSQL. With no `DATABASE_URL` set, the app uses an
-  embedded PostgreSQL engine (PGlite) that keeps the database in
-  `data/pglite`, so nothing has to be installed. Point `DATABASE_URL` at a
-  normal PostgreSQL server and the same SQL and migrations run there instead.
+  embedded PostgreSQL engine (PGlite) that keeps the database in `data/pglite`,
+  so nothing has to be installed. Point `DATABASE_URL` at a normal PostgreSQL
+  server and the same SQL and migrations run there instead.
+- **Storage:** uploaded and seeded files live in `uploads/` (public) and
+  `uploads/private`, with short-lived signed links for anything private.
+
+The front end talks only to `/api/...` — the same routes, request shapes and
+response shapes it was written for. It never references Supabase or environment
+variables, so the hosted backend it originally used is not part of this
+repository (neither is the old `api/` folder of Vercel functions).
 
 ## Run it locally
 
@@ -17,18 +26,27 @@ Requirements: Node.js 20.19+ or 22.12+ and npm. No database server is needed.
 
 ```bash
 npm install
-npm run db:seed   # creates the database, applies migrations, adds demo content
-npm run dev       # http://localhost:3000
+npm run db:seed      # migrations + demo catalogue (skip with -- --no-demo)
+npm run admin:reset  # create the first administrator (prompts for a password)
+npm run dev          # http://localhost:3000
 ```
 
-Then open <http://localhost:3000>. To manage the site, open
-<http://localhost:3000/admin> and create the first admin account. That setup
-step is offered only once, while no admin exists.
+Then open <http://localhost:3000>. Sign in at <http://localhost:3000/admin/login>.
 
-`npm run db:seed` adds six demo beats, three sound kits and three services with
-generated placeholder audio so the store is not empty. They are ordinary rows:
-delete them from the admin area when you add your own. To start with an empty
-store instead, run `npm run db:seed -- --no-demo`.
+There is no password built into the code. The first account is the one you
+create with `npm run admin:reset` (or non-interactively with
+`ADMIN_USERNAME=... ADMIN_PASSWORD=... npm run db:seed`). The password must be
+at least 10 characters and is stored only as a scrypt hash. To change or
+recover it later, stop the app and run `npm run admin:reset` again.
+
+`npm run db:seed` fills a fresh database with six beats, two sound kits, four
+engineering services, the page content and the store settings, so the site
+looks finished on first run. The audio and artwork it references ship in
+`client/public/media`. Everything is ordinary rows: edit or remove it from the
+administration screens. Run it with `-- --no-demo` to start empty.
+
+Stop the app before running `db:seed` or `admin:reset`: the embedded database
+allows only one process at a time.
 
 ### Using a real PostgreSQL server
 
@@ -42,9 +60,7 @@ Then copy `.env.example` to `.env` and set:
 DATABASE_URL=postgresql://asapsky:local_dev_only@localhost:5432/asapsky
 ```
 
-The app applies pending migrations on every start. The embedded engine and a
-standalone server cannot be open at the same time by two processes; with the
-embedded engine, stop the app before running `db:seed` or `admin:reset`.
+The app applies pending migrations on every start.
 
 ## Scripts
 
@@ -54,42 +70,44 @@ embedded engine, stop the app before running `db:seed` or `admin:reset`.
 | `npm run build` | Type-checks and builds the client (`client/dist/`) and server (`dist-server/`) |
 | `npm start` | Runs the production build (`npm run build` first) |
 | `npm run db:migrate` | Applies pending SQL migrations |
-| `npm run db:seed` | Migrations, optional admin from the environment, demo content |
-| `npm run admin:reset` | Resets an admin password and unlocks the account |
-| `npm test` | API tests and browser smoke tests |
+| `npm run db:seed` | Migrations, demo content, optional admin from the environment |
+| `npm run admin:reset` | Creates the first admin or resets a password from the terminal |
+| `npm test` | API tests (supertest against an in-memory database) |
 | `npm run typecheck` | TypeScript across client, server and tests |
 | `npm run lint` | ESLint |
 
 ## How it is organised
 
-The front end and the back end each have their own folder.
-
 ```
-client/                 Everything the browser runs (React)
-  index.html            Page shell; loads /theme.js before first paint
-  public/               Static files (theme bootstrap, favicon)
+client/                 The original front end, exactly as shipped
+  index.html            Page shell (fonts, theme bootstrap)
+  public/               Static files, including media/artwork, media/previews,
+                        media/studio used by the seeded catalogue
   src/
-    components/         Shared UI (cards, player bar, layouts, form controls)
-    context/            Theme, admin session, cart and audio player state
-    lib/                API client, formatting, small hooks
+    components/         public/, admin/, audio/, visuals/ UI
+    contexts/           Admin auth, audio player, cart, store data, theme, toast
+    lib/                audioWaveform.js (uploads), formatters.js
     pages/              Storefront pages and pages/admin/*
-  tests/                Browser smoke tests (jsdom)
-server/                 Everything that runs on the machine (Express + database)
+server/                 Everything that runs on the machine
   index.ts              Entry point: migrations, then the HTTP server
-  app.ts                Express app, security headers, error handler
-  routes/               auth, catalog, orders, inquiries, admin
-  auth.ts               Sessions and the requireAuth middleware
-  uploads.ts            File upload rules and storage helpers
-  validation.ts         Zod schemas for every request body
+  app.ts                Express app, security headers, route wiring
+  api/                  One handler per original endpoint:
+                          public-catalog, admin-auth, bookings, checkout,
+                          download, admin-manage, admin-upload,
+                          payments-webhook, helpers, validation, context
+  routes/storage.ts     Signed upload (PUT) and private download (GET) streaming
   db/
     migrations/         Numbered SQL files applied in order
+    types.ts            One TypeScript type per table
+    demo-catalog.ts     The seeded catalogue and page content
     seed.ts             Migrations plus demo content
-    reset-admin.ts      Password reset from the terminal
-  lib/                  Database access, config, password hashing, paths
+    reset-admin.ts      First admin / password reset from the terminal
+  lib/                  Database access, query builder, config, password
+                        hashing, storage, signed links, paths
   tests/                API tests (supertest)
-shared/                 Code used by both the API and the browser
-uploads/public/         Previews and cover images, served to visitors
-uploads/private/        Download files, released only to paid orders
+uploads/public/         Files served to visitors under /uploads/...
+uploads/private/        Masters and kit archives, released only through
+                        signed links after a verified payment
 data/pglite/            Embedded database (created at runtime, git-ignored)
 ```
 
@@ -103,57 +121,105 @@ Everything is in `server/db/migrations/0001_init.sql`.
 
 | Table | Purpose |
 | --- | --- |
-| `users` | Admin accounts: email, scrypt password hash, failed-attempt counter, lock expiry |
-| `sessions` | Sign-in sessions; only a hash of the cookie token is stored |
-| `beats` | Beat catalogue, preview and download file, price, genre, BPM, key |
-| `kits` | Sound kits with their private archive |
-| `services` | Studio services shown on the site and in the quote form |
-| `orders`, `order_items` | Customer orders; each line keeps a snapshot of the title and price |
-| `inquiries` | Quote and booking requests from the services page |
+| `admin_users`, `admin_sessions` | Administrators and their sessions; only hashes are stored |
+| `beats`, `beat_licenses` | Beat catalogue and the licence tiers sold with each beat |
+| `sound_kits`, `categories`, `license_templates` | Sound kits, catalogue categories, reusable licence tiers |
+| `services` | Engineering services shown on the site and booking form |
+| `site_content`, `site_settings` | Editable page sections and store settings |
+| `orders`, `order_items` | Orders; each line keeps a snapshot of the title, terms and private files it delivered |
+| `payments` | One transaction per order, with the verification details |
+| `download_tokens` | One link per private file: expiry, download limit, revocation |
+| `bookings` | Studio session requests, approved one per date/time slot |
+| `email_deliveries` | Every message the site would send, with its status |
+| `activity_logs` | Audit trail of administrator actions |
+| `media_files` | The media library behind the administration screens |
 
-Prices are `numeric(10,2)`, keys are UUIDs, and `updated_at` is maintained by
-triggers. Order lines keep their record when a product is deleted later.
+Money is `numeric(12,2)` in Rwandan francs, timestamps are `timestamptz`, and
+`updated_at` is maintained by triggers. Order lines keep their record when a
+product is deleted later; a product with historical orders is archived rather
+than removed.
 
-To change the schema, add a new file such as `server/db/migrations/0002_add_column.sql`.
-Each file runs once, inside a transaction, and its checksum is verified on
-later starts, so never edit a migration that has already been applied.
+To change the schema, add a new file such as
+`server/db/migrations/0002_add_column.sql`. Each file runs once, inside a
+transaction, and its checksum is verified on later starts, so never edit a
+migration that has already been applied.
 
-## Admin area
+## The API
 
-`/admin` has a dashboard, and pages for beats, sound kits, services, orders,
-inquiries and the account. Uploads are checked by type and size: audio previews
-up to 60 MB, images up to 5 MB, download archives up to 300 MB.
+The front end calls exactly these, and nothing else:
 
-The first visit asks for the admin name, email and password. Passwords must be
-at least 10 characters and are stored as salted scrypt hashes. Eight failed
-sign-in attempts lock the account for 15 minutes. Changing the password signs
-out every other device. If the password is forgotten or the account is locked,
-stop the app and run `npm run admin:reset`.
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/public-catalog?type=init` | Beats, kits, categories, services, page content, settings |
+| `GET /api/public-catalog?type=beat\|kit&slug=...` | One product with its licences / related products |
+| `POST /api/public-catalog` | `record_play` counter |
+| `GET/POST /api/admin-auth` | Who am I, login, logout, change password |
+| `GET/POST/PUT/DELETE /api/bookings` | Public requests; administration list, status changes, deletion |
+| `GET/POST /api/checkout` | Order status by access token, cart validation, order creation |
+| `POST /api/payments-webhook` | Signed payment verification (and admin refund/reverify) |
+| `GET /api/download` | Customer download by token; administrator link by media id |
+| `GET/POST/PUT/DELETE /api/admin-manage?resource=...` | overview, beats, kits, categories, license_templates, orders, payments, customers, deliveries, content, settings, activity |
+| `GET/POST/DELETE /api/admin-upload` | Media library: list, signed two-step upload, delete |
+| `PUT /api/storage/upload/<grant>` | The browser's direct upload, streamed to disk |
+| `GET /api/storage/object/<grant>` | A private file, sent as an attachment |
 
-## Orders and downloads
+Errors are `{ "error": "message" }` with an optional `code`; administration
+endpoints expect `Authorization: Bearer <token>` from
+`asap_sky_admin_token` in localStorage.
 
-1. A visitor adds beats or kits to the cart and places an order with a name
-   and email. The server looks up the prices itself; it never trusts the cart.
-2. The order is saved as **pending** with a reference such as
-   `SKY-20261201-7Q2K9X`. The customer can reopen it at `/orders` with the
-   reference and the same email.
-3. Once payment arrives, mark the order **paid** in the admin area. That is
-   what unlocks the download buttons on the order page.
+## Orders, payments and downloads
 
-No card processing is built in. Adding a payment provider (Stripe, PayPal and
-so on) means creating the order first, taking payment, and then marking the
-order paid from a verified webhook or from the admin area.
+1. A visitor adds beats (with a licence tier) or kits to the cart and checks
+   out with a name and email. The server re-prices everything from the
+   catalogue; it never trusts the cart.
+2. The order is created as **Pending** with a reference such as
+   `SKY-ORD-MX67E1WE-1D75`, a secret access token and a `Pending`
+   transaction. Without gateway credentials the response says so plainly: no
+   payment is simulated and no download is issued.
+3. The order page (`/order-status` with the reference and access token) shows
+   the status. Download links appear only after the payment is verified.
+4. Verification happens in `/api/payments-webhook`, which refuses every
+   message unless `FLUTTERWAVE_WEBHOOK_HASH` (or `PAYMENT_WEBHOOK_SECRET`) is
+   set and the `verif-hash` header matches it, and only accepts a transaction
+   that is still Pending. That single step marks the order **Successful**,
+   creates one download token per private file (7-day expiry, 5 attempts),
+   and records the receipt e-mail.
+5. Each download token is checked, counted and redirected to a two-minute
+   signed link. Expired, revoked and exhausted links get their own status
+   codes (410, 403, 429).
+
+To go live with real payments, set the Flutterwave or DPO Pay keys and the
+webhook secret described in `.env.example`. The administration area can
+re-issue or revoke individual download links and resend e-mail records;
+`refund` and `reverify` also require gateway credentials and refuse without
+them. Without e-mail credentials, outgoing messages are stored as
+`Blocked — SMTP Not Configured` instead of being lost.
+
+## Media uploads
+
+The administration screens upload in two steps: `create_upload_url` returns a
+short-lived signed URL, the browser PUTs the file straight to it (so a 250 MB
+master never passes through a JSON body), then `confirm_upload` registers the
+file with its size as it exists on disk. Each category has its own limits:
+artwork and site images 15 MB, studio photos 20 MB, previews and kit demos
+40 MB, beat masters 250 MB, kit archives 500 MB — with allowed file formats
+per category. Private categories are stored in `uploads/private` and have no
+public address at all.
 
 ## Security
 
-- Passwords: scrypt with a per-user salt; verification is constant-time.
-- Sessions: HttpOnly, SameSite=Lax cookie, Secure over HTTPS, expiring after
-  `SESSION_TTL_HOURS` (default 168).
-- Sign-in and order endpoints are rate limited.
-- Helmet sets the usual headers, including a strict Content-Security-Policy in
-  production.
-- Files in `uploads/private` are never served as static files; they are
-  streamed only after the order has been paid and the matching email supplied.
+- Passwords: scrypt (N=2^16) with a per-user salt; verification is constant-time,
+  and unknown usernames are still checked against a dummy hash.
+- Sign-in: per-address attempt limiting; sessions are random tokens whose
+  SHA-256 is stored, expiring after `ADMIN_SESSION_TTL_HOURS` (default 24).
+- Administration: one guard on every private endpoint; a forced password
+  change blocks everything else until it is done (`PASSWORD_CHANGE_REQUIRED`).
+- Files: private buckets are never served statically; every release goes
+  through a signed, expiring, counted link issued only for a verified payment.
+- Payments: webhook signatures are compared in constant time; nothing in the
+  browser can mark an order paid.
+- Public forms (bookings, checkout) are rate limited per address.
+- Helmet sets the usual headers, including a strict Content-Security-Policy.
 - `.env` is git-ignored. Keep real credentials out of the repository.
 
 ## Configuration
@@ -166,10 +232,13 @@ All settings are optional; the defaults are enough for a local run. Copy
 | `PORT` | `3000` | Port for the API and the React app |
 | `NODE_ENV` | `development` | `production` serves the built client with a strict CSP |
 | `DATABASE_URL` | empty | PostgreSQL connection string; empty uses the embedded engine |
-| `SESSION_TTL_HOURS` | `168` | How long an admin session lasts |
+| `ADMIN_SESSION_TTL_HOURS` | `24` | How long an administrator login lasts |
 | `TRUST_PROXY` | `false` | Set `true` behind a reverse proxy |
 | `AUTO_MIGRATE` | `true` | Set `false` to skip migrations at start-up |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | empty | Used by `db:seed` and `admin:reset` to create or reset an admin without prompts |
+| `STORAGE_SIGNING_KEY` | random per run | Secret for signed upload/download links |
+| `FLUTTERWAVE_WEBHOOK_HASH` / `PAYMENT_WEBHOOK_SECRET` | empty | Required before any payment webhook is accepted |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAME` | empty | Used by `db:seed` and `admin:reset` to create or reset an admin without prompts |
+| `PUBLIC_WRITE_LIMIT`, `PUBLIC_WRITE_WINDOW_MS` | `60` / `5 min` | Public form rate limit |
 
 ## Tests
 
@@ -178,8 +247,8 @@ npm test
 ```
 
 `server/tests/api.test.ts` runs the Express app against an in-memory
-PostgreSQL instance and covers setup, sign-in, lockout, password changes, the
-storefront, admin CRUD and uploads, orders, paid downloads, inquiries and
-statistics. `client/tests/client.test.tsx` renders the React app in jsdom
-against a stand-in API and walks through the main pages, checkout and the
-admin area.
+PostgreSQL instance and covers the public catalogue and its sanitisation,
+administrator sign-in (including the forced password change), bookings with
+double-booking protection, checkout and signed webhook verification, download
+limits and expiry, the administration resources, and the two-step media upload
+with its size and format rules.
