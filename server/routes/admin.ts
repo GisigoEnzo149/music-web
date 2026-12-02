@@ -1,8 +1,8 @@
 import { Router, type Request, type RequestHandler } from 'express'
 import { z } from 'zod'
-import type { Database } from '../../lib/db.js'
-import { badRequest, notFound } from '../../lib/errors.js'
-import { uniqueSlug } from '../../lib/slug.js'
+import type { Database } from '../lib/db.js'
+import { badRequest, notFound } from '../lib/errors.js'
+import { uniqueSlug } from '../lib/slug.js'
 import {
   toAdminBeat,
   toAdminKit,

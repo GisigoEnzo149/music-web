@@ -1,7 +1,13 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+const projectRoot = fileURLToPath(new URL('.', import.meta.url))
+
+// The React app lives in client/. The config stays at the project root so
+// `vite` and the Express dev server both find it from the folder npm runs in.
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => {
   const plugins = [react(), tailwindcss()]
@@ -19,5 +25,10 @@ export default defineConfig(async ({ mode }) => {
     }
   }
 
-  return { plugins }
+  return {
+    root: path.join(projectRoot, 'client'),
+    // There is one node_modules folder, at the project root.
+    cacheDir: path.join(projectRoot, 'node_modules', '.vite'),
+    plugins,
+  }
 })

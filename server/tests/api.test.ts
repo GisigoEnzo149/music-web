@@ -7,8 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seedDemoCatalog } from '../db/demo-catalog.js'
 import { runMigrations } from '../db/migrate.js'
 import { createDatabase, type Database } from '../lib/db.js'
-import { createApp, errorHandler } from '../server/app.js'
-import type { UploadDirs } from '../server/uploads.js'
+import { createApp, errorHandler } from '../app.js'
+import type { UploadDirs } from '../uploads.js'
 
 // A throwaway password for the test database only. It protects nothing real.
 const ADMIN = { fullName: 'Test Admin', email: 'admin@test.local', password: 'Test-Passphrase-2026!' }

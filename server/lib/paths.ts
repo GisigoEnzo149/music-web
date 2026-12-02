@@ -20,7 +20,7 @@ function findProjectRoot(startDir: string): string {
 
 export const PROJECT_ROOT = findProjectRoot(path.dirname(fileURLToPath(import.meta.url)))
 
-export const MIGRATIONS_DIR = path.join(PROJECT_ROOT, 'db', 'migrations')
+export const MIGRATIONS_DIR = path.join(PROJECT_ROOT, 'server', 'db', 'migrations')
 
 /** Uploaded files. `public` is served to visitors, `private` only to paid customers. */
 export const UPLOADS_DIR = process.env.UPLOADS_DIR

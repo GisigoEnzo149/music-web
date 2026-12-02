@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, Field, Input, PageHeader } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, api, errorMessage } from '../../lib/api'
-import { checkPasswordStrength } from '../../../shared/password-strength'
+import { checkPasswordStrength } from '../../../../shared/password-strength'
 
 export default function AdminAccount() {
   const { user } = useAuth()

@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import type { Database } from '../../lib/db.js'
-import { notFound } from '../../lib/errors.js'
+import type { Database } from '../lib/db.js'
+import { notFound } from '../lib/errors.js'
 import {
   toPublicBeat,
   toPublicKit,

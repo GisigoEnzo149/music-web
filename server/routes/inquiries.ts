@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import type { Database } from '../../lib/db.js'
+import type { Database } from '../lib/db.js'
 import { createLimiter } from '../rate-limit.js'
 import { inquiryInputSchema, parse } from '../validation.js'
 

@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { NextFunction, Request, RequestHandler, Response } from 'express'
-import { config } from '../lib/config.js'
-import type { Database } from '../lib/db.js'
-import { unauthorized } from '../lib/errors.js'
-import { logger } from '../lib/logger.js'
+import { config } from './lib/config.js'
+import type { Database } from './lib/db.js'
+import { unauthorized } from './lib/errors.js'
+import { logger } from './lib/logger.js'
 import { toAuthUser, type UserRow } from './dto.js'
 
 export const SESSION_COOKIE = 'asap_sky_session'

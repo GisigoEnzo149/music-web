@@ -18,5 +18,6 @@
     "skipLibCheck": true,
     "sourceMap": true
   },
-  "include": ["server/**/*.ts", "db/**/*.ts", "lib/**/*.ts"]
+  "include": ["server/**/*.ts"],
+  "exclude": ["server/tests"]
 }

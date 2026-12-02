@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express'
-import type { Database } from '../../lib/db.js'
-import { HttpError, badRequest, conflict, unauthorized } from '../../lib/errors.js'
-import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from '../../lib/password.js'
+import type { Database } from '../lib/db.js'
+import { HttpError, badRequest, conflict, unauthorized } from '../lib/errors.js'
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from '../lib/password.js'
 import {
   clearSessionCookie,
   createSession,

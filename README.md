@@ -51,7 +51,7 @@ embedded engine, stop the app before running `db:seed` or `admin:reset`.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | API and React app with hot reload on port 3000 |
-| `npm run build` | Type-checks and builds the client (`dist/`) and server (`dist-server/`) |
+| `npm run build` | Type-checks and builds the client (`client/dist/`) and server (`dist-server/`) |
 | `npm start` | Runs the production build (`npm run build` first) |
 | `npm run db:migrate` | Applies pending SQL migrations |
 | `npm run db:seed` | Migrations, optional admin from the environment, demo content |
@@ -62,34 +62,44 @@ embedded engine, stop the app before running `db:seed` or `admin:reset`.
 
 ## How it is organised
 
+The front end and the back end each have their own folder.
+
 ```
-index.html              Page shell; loads /theme.js before first paint
-public/                 Static files (theme bootstrap, favicon)
-src/                    React app
-  components/           Shared UI (cards, player bar, layouts, form controls)
-  context/              Theme, admin session, cart and audio player state
-  lib/                  API client, formatting, small hooks
-  pages/                Storefront pages and pages/admin/*
-server/                 Express app
+client/                 Everything the browser runs (React)
+  index.html            Page shell; loads /theme.js before first paint
+  public/               Static files (theme bootstrap, favicon)
+  src/
+    components/         Shared UI (cards, player bar, layouts, form controls)
+    context/            Theme, admin session, cart and audio player state
+    lib/                API client, formatting, small hooks
+    pages/              Storefront pages and pages/admin/*
+  tests/                Browser smoke tests (jsdom)
+server/                 Everything that runs on the machine (Express + database)
+  index.ts              Entry point: migrations, then the HTTP server
+  app.ts                Express app, security headers, error handler
   routes/               auth, catalog, orders, inquiries, admin
   auth.ts               Sessions and the requireAuth middleware
   uploads.ts            File upload rules and storage helpers
   validation.ts         Zod schemas for every request body
-db/
-  migrations/           Numbered SQL files applied in order
-  seed.ts               Migrations plus demo content
-  reset-admin.ts        Password reset from the terminal
-lib/                    Database access, config, password hashing, paths
+  db/
+    migrations/         Numbered SQL files applied in order
+    seed.ts             Migrations plus demo content
+    reset-admin.ts      Password reset from the terminal
+  lib/                  Database access, config, password hashing, paths
+  tests/                API tests (supertest)
 shared/                 Code used by both the API and the browser
-tests/                  API tests (supertest) and browser smoke tests (jsdom)
 uploads/public/         Previews and cover images, served to visitors
 uploads/private/        Download files, released only to paid orders
 data/pglite/            Embedded database (created at runtime, git-ignored)
 ```
 
+Both halves are installed and run together from the one `package.json` at the
+project root: `npm install` once, then `npm run dev` starts the API and serves
+the React app from the same port.
+
 ## The database
 
-Everything is in `db/migrations/0001_init.sql`.
+Everything is in `server/db/migrations/0001_init.sql`.
 
 | Table | Purpose |
 | --- | --- |
@@ -104,7 +114,7 @@ Everything is in `db/migrations/0001_init.sql`.
 Prices are `numeric(10,2)`, keys are UUIDs, and `updated_at` is maintained by
 triggers. Order lines keep their record when a product is deleted later.
 
-To change the schema, add a new file such as `db/migrations/0002_add_column.sql`.
+To change the schema, add a new file such as `server/db/migrations/0002_add_column.sql`.
 Each file runs once, inside a transaction, and its checksum is verified on
 later starts, so never edit a migration that has already been applied.
 
@@ -167,8 +177,9 @@ All settings are optional; the defaults are enough for a local run. Copy
 npm test
 ```
 
-`tests/api.test.ts` runs the Express app against an in-memory PostgreSQL
-instance and covers setup, sign-in, lockout, password changes, the storefront,
-admin CRUD and uploads, orders, paid downloads, inquiries and statistics.
-`tests/client.test.tsx` renders the React app in jsdom against a stand-in API
-and walks through the main pages, checkout and the admin area.
+`server/tests/api.test.ts` runs the Express app against an in-memory
+PostgreSQL instance and covers setup, sign-in, lockout, password changes, the
+storefront, admin CRUD and uploads, orders, paid downloads, inquiries and
+statistics. `client/tests/client.test.tsx` renders the React app in jsdom
+against a stand-in API and walks through the main pages, checkout and the
+admin area.

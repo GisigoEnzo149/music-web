@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import type { Database } from '../../lib/db.js'
+import type { Database } from '../lib/db.js'
 import { createAuthMiddleware } from '../auth.js'
 import type { UploadDirs } from '../uploads.js'
 import { createAdminRouter } from './admin.js'

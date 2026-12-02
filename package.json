@@ -11,9 +11,9 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
-    "db:migrate": "tsx db/migrate.ts",
-    "db:seed": "tsx db/seed.ts",
-    "admin:reset": "tsx db/reset-admin.ts"
+    "db:migrate": "tsx server/db/migrate.ts",
+    "db:seed": "tsx server/db/seed.ts",
+    "admin:reset": "tsx server/db/reset-admin.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

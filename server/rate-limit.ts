@@ -1,5 +1,5 @@
 import { rateLimit } from 'express-rate-limit'
-import { config } from '../lib/config.js'
+import { config } from './lib/config.js'
 
 interface LimiterOptions {
   windowMs: number

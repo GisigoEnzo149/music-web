@@ -1,10 +1,10 @@
 import { access } from 'node:fs/promises'
 import path from 'node:path'
 import { Router } from 'express'
-import type { Database } from '../../lib/db.js'
-import { HttpError, notFound } from '../../lib/errors.js'
-import { generateOrderNumber } from '../../lib/order-number.js'
-import { slugify } from '../../lib/slug.js'
+import type { Database } from '../lib/db.js'
+import { HttpError, notFound } from '../lib/errors.js'
+import { generateOrderNumber } from '../lib/order-number.js'
+import { slugify } from '../lib/slug.js'
 import {
   toIso,
   toMoney,

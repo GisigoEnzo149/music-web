@@ -28,8 +28,8 @@ export default defineConfig([
     },
   },
   {
-    // Server, scripts and tests run in Node, not in a browser.
-    files: ['server/**/*.ts', 'lib/**/*.ts', 'db/**/*.ts', 'tests/**/*.ts', '*.config.ts'],
+    // The API, its tests and the build scripts run in Node, not in a browser.
+    files: ['server/**/*.ts', '*.config.ts'],
     languageOptions: {
       globals: globals.node,
     },

@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
 import express from 'express'
-import { runMigrations } from '../db/migrate.js'
-import { config } from '../lib/config.js'
-import { closeDb, getDb } from '../lib/db.js'
-import { logger } from '../lib/logger.js'
-import { PRIVATE_UPLOADS_DIR, PROJECT_ROOT, PUBLIC_UPLOADS_DIR } from '../lib/paths.js'
+import { runMigrations } from './db/migrate.js'
+import { config } from './lib/config.js'
+import { closeDb, getDb } from './lib/db.js'
+import { logger } from './lib/logger.js'
+import { PRIVATE_UPLOADS_DIR, PROJECT_ROOT, PUBLIC_UPLOADS_DIR } from './lib/paths.js'
 import { createApp, errorHandler } from './app.js'
 import { startSessionCleanup } from './auth.js'
 
@@ -21,12 +21,15 @@ if (config.autoMigrate) {
 const app = createApp({ db, dirs: { publicDir: PUBLIC_UPLOADS_DIR, privateDir: PRIVATE_UPLOADS_DIR } })
 const httpServer = http.createServer(app)
 
+/** The React app lives in client/; this file and the rest of the API live in server/. */
+const CLIENT_DIR = path.join(PROJECT_ROOT, 'client')
+
 /** Serves index.html for client-side routes such as /beats or /admin. */
 const isPageRequest = (req: express.Request) =>
   (req.method === 'GET' || req.method === 'HEAD') && req.accepts('html') !== false
 
 if (config.isProduction) {
-  const dist = path.join(PROJECT_ROOT, 'dist')
+  const dist = path.join(CLIENT_DIR, 'dist')
   app.use(express.static(dist, { index: false, maxAge: '1h' }))
   app.use((req, res, next) => {
     if (!isPageRequest(req)) return next()
@@ -39,7 +42,8 @@ if (config.isProduction) {
   // and hands everything else to Express, so there is no second port.
   const { createServer: createViteServer } = await import('vite')
   const vite = await createViteServer({
-    root: PROJECT_ROOT,
+    configFile: path.join(PROJECT_ROOT, 'vite.config.ts'),
+    root: CLIENT_DIR,
     appType: 'custom',
     logLevel: 'warn',
     server: {
@@ -53,7 +57,7 @@ if (config.isProduction) {
   app.use(async (req, res, next) => {
     if (!isPageRequest(req)) return next()
     try {
-      const template = await readFile(path.join(PROJECT_ROOT, 'index.html'), 'utf8')
+      const template = await readFile(path.join(CLIENT_DIR, 'index.html'), 'utf8')
       const html = await vite.transformIndexHtml(req.originalUrl, template)
       res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
     } catch (error) {

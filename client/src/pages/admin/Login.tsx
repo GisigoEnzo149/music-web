@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react'
 import { Alert, Button, Field, Input, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, errorMessage } from '../../lib/api'
-import { checkPasswordStrength } from '../../../shared/password-strength'
+import { checkPasswordStrength } from '../../../../shared/password-strength'
 
 export default function AdminLogin() {
   const { user, needsSetup, loading, login, setup } = useAuth()

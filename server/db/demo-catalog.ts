@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { Database } from '../lib/db.js'
 import { renderLoop, type LoopSpec } from '../lib/demo-audio.js'
 import { logger } from '../lib/logger.js'
-import { PUBLIC_PREFIX, type UploadDirs } from '../server/uploads.js'
+import { PUBLIC_PREFIX, type UploadDirs } from '../uploads.js'
 
 /**
  * Sample content for a fresh install. It is only inserted into empty tables,
